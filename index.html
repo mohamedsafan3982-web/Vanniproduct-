@@ -1,0 +1,995 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#059669">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Vanni Product">
+    <title>Vanni Product - Online Store</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Phosphor Icons for clean UI icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Hide scrollbar for category pills */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        @keyframes slideUp {
+            from { transform: translateY(100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .animate-slide-up {
+            animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col pb-20">
+
+    <!-- Top Install App Banner -->
+    <div id="installBanner" class="bg-emerald-900 text-white text-xs py-2 px-4 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+            <i class="ph-fill ph-device-mobile text-emerald-300 text-base shrink-0"></i>
+            <span>Install <strong>Vanni Product</strong> on your phone! Tap browser menu & select <strong>"Add to Home Screen"</strong>.</span>
+        </div>
+        <button onclick="dismissInstallBanner()" class="text-emerald-300 hover:text-white p-1 shrink-0" aria-label="Close">
+            <i class="ph ph-x text-base"></i>
+        </button>
+    </div>
+
+    <!-- Main Sticky Header -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+            <!-- Brand Logo & Name -->
+            <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchView('store')">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center text-white shadow-md shadow-emerald-200">
+                    <i class="ph-bold ph-storefront text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-lg sm:text-xl tracking-tight text-slate-900 leading-none">Vanni Product</h1>
+                    <p class="text-[11px] font-medium text-emerald-600 mt-0.5">Direct Store • Cash on Delivery</p>
+                </div>
+            </div>
+
+            <!-- Action Controls -->
+            <div class="flex items-center gap-2">
+                <!-- Toggle Store / Admin Button -->
+                <button id="modeToggleBtn" onclick="handleModeToggle()" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center gap-1.5 transition">
+                    <i id="modeIcon" class="ph-bold ph-shield-check text-emerald-600 text-base"></i>
+                    <span id="modeText">Admin</span>
+                </button>
+
+                <!-- Cart Button (Visible in Store View) -->
+                <button id="headerCartBtn" onclick="openCart()" class="relative p-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm shadow-emerald-200 transition">
+                    <i class="ph-bold ph-shopping-cart text-xl"></i>
+                    <span id="cartBadge" class="absolute -top-1.5 -right-1.5 bg-amber-500 text-slate-950 text-[11px] font-extrabold w-5 h-5 rounded-full flex items-center justify-center border-2 border-white">0</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== CUSTOMER STORE VIEW ==================== -->
+    <main id="storeView" class="flex-1 max-w-5xl w-full mx-auto px-4 pt-4">
+        
+        <!-- Search & Filter Section -->
+        <div class="mb-5 space-y-3">
+            <div class="relative">
+                <i class="ph ph-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-lg"></i>
+                <input type="text" id="searchInput" oninput="renderProducts()" placeholder="Search Pineapple, Mango, Power Bank..." 
+                    class="w-full pl-10 pr-4 py-3 bg-white border border-slate-200 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent shadow-sm">
+            </div>
+
+            <!-- Category Pills -->
+            <div id="categoryFilter" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+                <!-- Dynamically populated categories -->
+            </div>
+        </div>
+
+        <!-- Product Grid -->
+        <div id="productGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5">
+            <!-- Product cards injected here -->
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyProducts" class="hidden text-center py-16">
+            <div class="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-3 text-slate-400">
+                <i class="ph ph-package text-3xl"></i>
+            </div>
+            <h3 class="font-bold text-slate-700">No products found</h3>
+            <p class="text-sm text-slate-500 mt-1">Try searching a different keyword or category.</p>
+        </div>
+    </main>
+
+    <!-- ==================== ADMIN LOGIN MODAL ==================== -->
+    <div id="adminLoginModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl animate-slide-up">
+            <div class="flex justify-between items-center mb-4">
+                <div class="flex items-center gap-2">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                        <i class="ph-bold ph-lock-key text-xl"></i>
+                    </div>
+                    <h2 class="font-bold text-lg text-slate-900">Admin Access</h2>
+                </div>
+                <button onclick="closeAdminLogin()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100">
+                    <i class="ph-bold ph-x text-lg"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-500 mb-4">Enter Admin PIN to manage products and view customer orders. <br><span class="inline-block mt-1 px-2 py-0.5 bg-amber-100 text-amber-800 rounded font-semibold">Default Test PIN: 1234</span></p>
+            
+            <form onsubmit="verifyAdminPin(event)" class="space-y-4">
+                <input type="password" id="adminPinInput" maxlength="6" inputmode="numeric" placeholder="Enter PIN (1234)" required
+                    class="w-full px-4 py-3 text-center text-xl tracking-widest font-bold border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <p id="pinError" class="hidden text-xs text-red-600 font-medium text-center">Incorrect PIN. Please enter 1234.</p>
+                <button type="submit" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-md transition">
+                    Unlock Admin Panel
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== ADMIN PANEL VIEW ==================== -->
+    <section id="adminView" class="hidden flex-1 max-w-5xl w-full mx-auto px-4 pt-5 space-y-6">
+        
+        <!-- Admin Top Bar & Tabs -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <h2 class="font-extrabold text-lg text-slate-900 flex items-center gap-2">
+                    <i class="ph-fill ph-gear text-emerald-600"></i> Vanni Product Admin
+                </h2>
+                <p class="text-xs text-slate-500">Add, edit, or remove products & track orders</p>
+            </div>
+            <div class="flex bg-slate-100 p-1 rounded-xl">
+                <button id="tabProductsBtn" onclick="switchAdminTab('products')" class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold bg-white text-emerald-700 shadow-sm transition">
+                    Products (<span id="adminProdCount">0</span>)
+                </button>
+                <button id="tabOrdersBtn" onclick="switchAdminTab('orders')" class="flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
+                    Orders (<span id="adminOrderCount">0</span>)
+                </button>
+            </div>
+        </div>
+
+        <!-- ADMIN TAB 1: MANAGE PRODUCTS -->
+        <div id="adminProductsSection" class="space-y-6">
+            <!-- Add / Edit Product Form Card -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 id="formTitle" class="font-bold text-base text-slate-800 flex items-center gap-2">
+                        <i class="ph-bold ph-plus-circle text-emerald-600 text-lg"></i> Add New Product
+                    </h3>
+                    <button id="cancelEditBtn" onclick="resetProductForm()" class="hidden text-xs font-semibold text-red-600 hover:underline">
+                        Cancel Edit
+                    </button>
+                </div>
+
+                <form id="productForm" onsubmit="saveProduct(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <input type="hidden" id="editProductId">
+                    
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Product Name *</label>
+                        <input type="text" id="prodName" required placeholder="e.g. Fresh Pineapple" 
+                            class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Category *</label>
+                        <input type="text" id="prodCategory" list="categorySuggestions" required placeholder="e.g. Fresh Fruit, Electronics" 
+                            class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+                        <datalist id="categorySuggestions">
+                            <option value="Fresh Fruit">
+                            <option value="Electronics">
+                            <option value="Kitchen & Utility">
+                            <option value="Stationery">
+                        </datalist>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Price (LKR / Rs.) *</label>
+                        <input type="number" id="prodPrice" required min="1" step="any" placeholder="e.g. 450" 
+                            class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Icon / Emoji OR Image URL *</label>
+                        <div class="flex gap-2">
+                            <input type="text" id="prodVisual" required placeholder="🍍 or https://..." 
+                                class="flex-1 px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+                            <select onchange="if(this.value) document.getElementById('prodVisual').value = this.value" 
+                                class="px-2.5 py-2.5 border border-slate-200 rounded-xl text-sm bg-slate-50 outline-none">
+                                <option value="">Emoji</option>
+                                <option value="🍍">🍍 Pineapple</option>
+                                <option value="🥭">🥭 Mango</option>
+                                <option value="🔌">🔌 Cable</option>
+                                <option value="🔋">🔋 Power Bank</option>
+                                <option value="🔪">🔪 Knife</option>
+                                <option value="📐">📐 Math Box</option>
+                                <option value="📦">📦 Box</option>
+                                <option value="🛍️">🛍️ Bag</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Short Description</label>
+                        <input type="text" id="prodDesc" placeholder="Brief product details, weight, or warranty..." 
+                            class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+                    </div>
+
+                    <div class="sm:col-span-2 flex items-center justify-between pt-1">
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" id="prodInStock" checked class="w-4 h-4 accent-emerald-600 rounded">
+                            <span class="text-sm font-medium text-slate-700">Available in Stock</span>
+                        </label>
+
+                        <button type="submit" id="saveProdBtn" class="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl shadow-sm transition flex items-center gap-1.5">
+                            <i class="ph-bold ph-check"></i> Save Product
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Existing Products List -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+                    <h3 class="font-bold text-sm text-slate-800">Product Catalog List</h3>
+                    <button onclick="resetToDefaultProducts()" class="text-xs text-slate-500 hover:text-emerald-600 font-medium underline">
+                        Reset Default 6 Items
+                    </button>
+                </div>
+                <div id="adminProductList" class="divide-y divide-slate-100">
+                    <!-- Admin product items injected here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- ADMIN TAB 2: CUSTOMER ORDERS -->
+        <div id="adminOrdersSection" class="hidden space-y-4">
+            <div id="adminOrderList" class="space-y-3">
+                <!-- Orders injected here -->
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== SHOPPING CART & CHECKOUT DRAWER ==================== -->
+    <div id="cartDrawer" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex justify-end">
+        <div class="bg-white w-full max-w-md h-full flex flex-col shadow-2xl animate-slide-up">
+            
+            <!-- Cart Header -->
+            <div class="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <div class="flex items-center gap-2">
+                    <i class="ph-fill ph-shopping-bag text-emerald-600 text-xl"></i>
+                    <h2 class="font-extrabold text-lg text-slate-900">Your Order Cart</h2>
+                </div>
+                <button onclick="closeCart()" class="p-2 rounded-xl text-slate-500 hover:bg-slate-200 transition">
+                    <i class="ph-bold ph-x text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Cart Body -->
+            <div class="flex-1 overflow-y-auto p-4 space-y-4">
+                <!-- Cart Items List -->
+                <div id="cartItemsContainer" class="space-y-3">
+                    <!-- Cart items injected here -->
+                </div>
+
+                <!-- Checkout Form (Shown when cart has items) -->
+                <form id="checkoutForm" onsubmit="placeOrder(event)" class="hidden pt-4 border-t border-slate-200 space-y-3">
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 flex items-start gap-2.5">
+                        <i class="ph-fill ph-hand-coins text-emerald-600 text-xl shrink-0 mt-0.5"></i>
+                        <div class="text-xs text-emerald-900">
+                            <p class="font-bold">No Online Payment Required!</p>
+                            <p class="text-emerald-700 mt-0.5">Pay with cash when your Vanni Product order arrives at your doorstep.</p>
+                        </div>
+                    </div>
+
+                    <h3 class="font-bold text-sm text-slate-800 pt-1">Delivery Details</h3>
+                    
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Your Name *</label>
+                        <input type="text" id="custName" required placeholder="Enter your full name" 
+                            class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Phone Number *</label>
+                        <input type="tel" id="custPhone" required placeholder="e.g. 077 123 4567" 
+                            class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Delivery Address / Village *</label>
+                        <textarea id="custAddress" required rows="2" placeholder="Enter your address in Vanni / town..." 
+                            class="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 outline-none"></textarea>
+                    </div>
+
+                    <button type="submit" class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-xl shadow-lg shadow-emerald-200 transition flex items-center justify-center gap-2">
+                        <i class="ph-bold ph-check-circle text-lg"></i> Confirm Cash on Delivery Order
+                    </button>
+                </form>
+
+                <!-- Order Success View -->
+                <div id="orderSuccessBox" class="hidden text-center py-6 space-y-4">
+                    <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
+                        <i class="ph-fill ph-check-circle text-4xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-extrabold text-xl text-slate-900">Order Placed!</h3>
+                        <p class="text-sm text-slate-600 mt-1">Thank you for shopping with <strong>Vanni Product</strong>. We will contact you shortly for delivery.</p>
+                    </div>
+                    <div id="orderSummaryReceipt" class="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-left text-xs space-y-1.5 text-slate-700">
+                        <!-- Receipt details -->
+                    </div>
+                    <div class="space-y-2 pt-2">
+                        <a id="whatsappOrderLink" href="#" target="_blank" class="w-full py-3 bg-[#25D366] hover:bg-[#20bd5a] text-white font-bold rounded-xl shadow-md transition flex items-center justify-center gap-2 text-sm">
+                            <i class="ph-fill ph-whatsapp-logo text-xl"></i> Send Order via WhatsApp
+                        </a>
+                        <button onclick="closeCart()" class="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-sm transition">
+                            Continue Shopping
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cart Footer Total -->
+            <div id="cartFooter" class="p-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
+                <span class="text-sm font-semibold text-slate-600">Total Amount (COD):</span>
+                <span id="cartTotalDisplay" class="text-xl font-extrabold text-emerald-700">Rs. 0</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Toast Notification -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-semibold px-4 py-3 rounded-full shadow-xl flex items-center gap-2 opacity-0 pointer-events-none transition-opacity duration-300">
+        <i class="ph-fill ph-check-circle text-emerald-400 text-base"></i>
+        <span id="toastMsg">Added to cart</span>
+    </div>
+
+    <script>
+        // ==================== INITIAL DATA & STATE ====================
+        const DEFAULT_PRODUCTS = [
+            {
+                id: 'prod-1',
+                name: 'Pineapple',
+                category: 'Fresh Fruit',
+                price: 450,
+                visual: '🍍',
+                description: 'Sweet, fresh farm-picked Vanni pineapple (approx. 1.2kg).',
+                inStock: true
+            },
+            {
+                id: 'prod-2',
+                name: 'Mango',
+                category: 'Fresh Fruit',
+                price: 350,
+                visual: '🥭',
+                description: 'Juicy ripe local mangoes (1kg pack). Naturally sweet.',
+                inStock: true
+            },
+            {
+                id: 'prod-3',
+                name: 'Charger Cable',
+                category: 'Electronics',
+                price: 650,
+                visual: '🔌',
+                description: 'Fast charging durable braided USB Type-C / Micro USB cable (1m).',
+                inStock: true
+            },
+            {
+                id: 'prod-4',
+                name: 'Power Bank',
+                category: 'Electronics',
+                price: 3800,
+                visual: '🔋',
+                description: '10,000mAh portable fast-charge power bank with dual USB output.',
+                inStock: true
+            },
+            {
+                id: 'prod-5',
+                name: 'Knife',
+                category: 'Kitchen & Utility',
+                price: 550,
+                visual: '🔪',
+                description: 'Sharp stainless steel kitchen & fruit cutting knife with grip handle.',
+                inStock: true
+            },
+            {
+                id: 'prod-6',
+                name: 'Mathematical Box',
+                category: 'Stationery',
+                price: 480,
+                visual: '📐',
+                description: 'Complete school geometry set with compass, divider, ruler & protractor.',
+                inStock: true
+            }
+        ];
+
+        let products = [];
+        let cart = [];
+        let orders = [];
+        let selectedCategory = 'All';
+        let isAdminAuthenticated = false;
+        let currentView = 'store'; // 'store' or 'admin'
+
+        // ==================== INITIALIZATION ====================
+        window.onload = function() {
+            loadData();
+            renderCategories();
+            renderProducts();
+            updateCartBadge();
+            setupPWAInstallBanner();
+        };
+
+        function loadData() {
+            try {
+                const savedProducts = localStorage.getItem('vanni_products');
+                if (savedProducts) {
+                    products = JSON.parse(savedProducts);
+                } else {
+                    products = [...DEFAULT_PRODUCTS];
+                    saveProductsToStorage();
+                }
+
+                const savedCart = localStorage.getItem('vanni_cart');
+                if (savedCart) cart = JSON.parse(savedCart);
+
+                const savedOrders = localStorage.getItem('vanni_orders');
+                if (savedOrders) orders = JSON.parse(savedOrders);
+            } catch (e) {
+                console.error("Error loading storage:", e);
+                products = [...DEFAULT_PRODUCTS];
+            }
+        }
+
+        function saveProductsToStorage() {
+            localStorage.setItem('vanni_products', JSON.stringify(products));
+        }
+
+        function saveCartToStorage() {
+            localStorage.setItem('vanni_cart', JSON.stringify(cart));
+        }
+
+        function saveOrdersToStorage() {
+            localStorage.setItem('vanni_orders', JSON.stringify(orders));
+        }
+
+        // ==================== STOREFRONT RENDERING ====================
+        function renderCategories() {
+            const container = document.getElementById('categoryFilter');
+            const categories = ['All', ...new Set(products.map(p => p.category))];
+            
+            container.innerHTML = categories.map(cat => {
+                const isActive = selectedCategory === cat;
+                return `
+                    <button onclick="selectCategory('${cat.replace(/'/g, "\\'")}')" 
+                        class="px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
+                            isActive 
+                            ? 'bg-emerald-600 text-white shadow-sm' 
+                            : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
+                        }">
+                        ${cat}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectCategory(cat) {
+            selectedCategory = cat;
+            renderCategories();
+            renderProducts();
+        }
+
+        function renderVisual(visual, sizeClass = "text-5xl") {
+            const isUrl = visual && (visual.startsWith('http://') || visual.startsWith('https://') || visual.startsWith('data:'));
+            if (isUrl) {
+                return `<img src="${visual}" alt="Product" onerror="this.outerHTML='<span class=\\'${sizeClass}\\'>📦</span>'" class="w-full h-full object-cover">`;
+            }
+            return `<span class="${sizeClass} select-none transform group-hover:scale-110 transition-transform duration-300">${visual || '📦'}</span>`;
+        }
+
+        function renderProducts() {
+            const grid = document.getElementById('productGrid');
+            const emptyState = document.getElementById('emptyProducts');
+            const query = document.getElementById('searchInput').value.toLowerCase().trim();
+
+            const filtered = products.filter(p => {
+                const matchesCat = selectedCategory === 'All' || p.category === selectedCategory;
+                const matchesQuery = p.name.toLowerCase().includes(query) || 
+                                     (p.description && p.description.toLowerCase().includes(query)) ||
+                                     p.category.toLowerCase().includes(query);
+                return matchesCat && matchesQuery;
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            grid.innerHTML = filtered.map(prod => {
+                const cartItem = cart.find(item => item.id === prod.id);
+                const qtyInCart = cartItem ? cartItem.qty : 0;
+
+                return `
+                    <div class="group bg-white rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md transition-all flex flex-col overflow-hidden">
+                        <!-- Visual Header -->
+                        <div class="relative h-36 sm:h-40 bg-gradient-to-br from-emerald-50/80 to-slate-100 flex items-center justify-center overflow-hidden">
+                            ${renderVisual(prod.visual)}
+                            <span class="absolute top-2.5 left-2.5 bg-white/90 backdrop-blur-sm text-slate-700 text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-slate-200/60">
+                                ${prod.category}
+                            </span>
+                            ${!prod.inStock ? `
+                                <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center">
+                                    <span class="bg-red-600 text-white text-xs font-bold px-3 py-1 rounded-full">Out of Stock</span>
+                                </div>
+                            ` : ''}
+                        </div>
+
+                        <!-- Product Details -->
+                        <div class="p-3.5 flex-1 flex flex-col justify-between">
+                            <div>
+                                <h3 class="font-bold text-slate-900 text-sm sm:text-base line-clamp-1">${prod.name}</h3>
+                                <p class="text-xs text-slate-500 mt-1 line-clamp-2 min-h-[2rem]">${prod.description || 'Quality product from Vanni Store.'}</p>
+                            </div>
+
+                            <div class="mt-3 pt-2.5 border-t border-slate-100">
+                                <div class="flex items-baseline justify-between mb-2.5">
+                                    <span class="text-base sm:text-lg font-extrabold text-emerald-700">Rs. ${Number(prod.price).toLocaleString()}</span>
+                                    <span class="text-[10px] font-semibold text-slate-400">COD</span>
+                                </div>
+
+                                ${!prod.inStock ? `
+                                    <button disabled class="w-full py-2 bg-slate-100 text-slate-400 text-xs font-bold rounded-xl cursor-not-allowed">
+                                        Unavailable
+                                    </button>
+                                ` : qtyInCart > 0 ? `
+                                    <div class="flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-xl p-1">
+                                        <button onclick="updateCartQty('${prod.id}', -1)" class="w-7 h-7 rounded-lg bg-white text-emerald-700 font-bold shadow-sm hover:bg-emerald-100 flex items-center justify-center">-</button>
+                                        <span class="text-xs font-extrabold text-emerald-900">${qtyInCart} in Cart</span>
+                                        <button onclick="updateCartQty('${prod.id}', 1)" class="w-7 h-7 rounded-lg bg-emerald-600 text-white font-bold shadow-sm hover:bg-emerald-700 flex items-center justify-center">+</button>
+                                    </div>
+                                ` : `
+                                    <button onclick="addToCart('${prod.id}')" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-xs font-bold rounded-xl shadow-sm transition flex items-center justify-center gap-1.5">
+                                        <i class="ph-bold ph-plus"></i> Add to Order
+                                    </button>
+                                `}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==================== SHOPPING CART & CHECKOUT ====================
+        function addToCart(productId) {
+            const product = products.find(p => p.id === productId);
+            if (!product || !product.inStock) return;
+
+            const existing = cart.find(item => item.id === productId);
+            if (existing) {
+                existing.qty += 1;
+            } else {
+                cart.push({
+                    id: product.id,
+                    name: product.name,
+                    price: Number(product.price),
+                    visual: product.visual,
+                    qty: 1
+                });
+            }
+
+            saveCartToStorage();
+            updateCartBadge();
+            renderProducts();
+            showToast(`${product.name} added to cart`);
+        }
+
+        function updateCartQty(productId, delta) {
+            const index = cart.findIndex(item => item.id === productId);
+            if (index === -1) return;
+
+            cart[index].qty += delta;
+            if (cart[index].qty <= 0) {
+                cart.splice(index, 1);
+            }
+
+            saveCartToStorage();
+            updateCartBadge();
+            renderProducts();
+            renderCartItems();
+        }
+
+        function updateCartBadge() {
+            const totalItems = cart.reduce((sum, item) => sum + item.qty, 0);
+            document.getElementById('cartBadge').textContent = totalItems;
+        }
+
+        function openCart() {
+            document.getElementById('orderSuccessBox').classList.add('hidden');
+            document.getElementById('cartDrawer').classList.remove('hidden');
+            renderCartItems();
+        }
+
+        function closeCart() {
+            document.getElementById('cartDrawer').classList.add('hidden');
+        }
+
+        function renderCartItems() {
+            const container = document.getElementById('cartItemsContainer');
+            const checkoutForm = document.getElementById('checkoutForm');
+            const cartFooter = document.getElementById('cartFooter');
+            const totalDisplay = document.getElementById('cartTotalDisplay');
+
+            if (cart.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-12">
+                        <div class="w-16 h-16 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center mx-auto mb-3">
+                            <i class="ph ph-shopping-cart text-3xl"></i>
+                        </div>
+                        <h3 class="font-bold text-slate-700">Your cart is empty</h3>
+                        <p class="text-xs text-slate-500 mt-1">Add Pineapple, Mango, or electronics to order.</p>
+                    </div>
+                `;
+                checkoutForm.classList.add('hidden');
+                cartFooter.classList.add('hidden');
+                return;
+            }
+
+            let total = 0;
+            container.innerHTML = cart.map(item => {
+                const itemTotal = item.price * item.qty;
+                total += itemTotal;
+                return `
+                    <div class="flex items-center justify-between gap-3 bg-slate-50 p-3 rounded-2xl border border-slate-200/70">
+                        <div class="w-12 h-12 rounded-xl bg-white border border-slate-200 flex items-center justify-center shrink-0 overflow-hidden">
+                            ${renderVisual(item.visual, 'text-2xl')}
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <h4 class="font-bold text-sm text-slate-900 truncate">${item.name}</h4>
+                            <p class="text-xs font-semibold text-emerald-700">Rs. ${item.price.toLocaleString()} × ${item.qty}</p>
+                        </div>
+                        <div class="flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl p-1">
+                            <button onclick="updateCartQty('${item.id}', -1)" class="w-6 h-6 rounded-lg hover:bg-slate-100 font-bold text-slate-600 flex items-center justify-center">-</button>
+                            <span class="text-xs font-bold w-5 text-center">${item.qty}</span>
+                            <button onclick="updateCartQty('${item.id}', 1)" class="w-6 h-6 rounded-lg bg-emerald-600 text-white font-bold flex items-center justify-center">+</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            totalDisplay.textContent = `Rs. ${total.toLocaleString()}`;
+            checkoutForm.classList.remove('hidden');
+            cartFooter.classList.remove('hidden');
+        }
+
+        function placeOrder(e) {
+            e.preventDefault();
+            if (cart.length === 0) return;
+
+            const name = document.getElementById('custName').value.trim();
+            const phone = document.getElementById('custPhone').value.trim();
+            const address = document.getElementById('custAddress').value.trim();
+            const total = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+
+            const orderId = 'VP-' + Math.floor(1000 + Math.random() * 9000);
+            const newOrder = {
+                id: orderId,
+                date: new Date().toLocaleString(),
+                customerName: name,
+                customerPhone: phone,
+                customerAddress: address,
+                items: [...cart],
+                total: total,
+                paymentMethod: 'Cash on Delivery (No Online Payment)'
+            };
+
+            orders.unshift(newOrder);
+            saveOrdersToStorage();
+
+            // Prepare WhatsApp message
+            const itemsText = newOrder.items.map(i => `• ${i.name} (x${i.qty}) - Rs.${i.price * i.qty}`).join('%0A');
+            const waMessage = `*New Order - Vanni Product*%0AOrder ID: *${orderId}*%0AName: ${encodeURIComponent(name)}%0APhone: ${encodeURIComponent(phone)}%0AAddress: ${encodeURIComponent(address)}%0A%0A*Items:*%0A${itemsText}%0A%0A*Total (COD): Rs. ${total.toLocaleString()}*`;
+            document.getElementById('whatsappOrderLink').href = `https://wa.me/?text=${waMessage}`;
+
+            // Show Receipt
+            document.getElementById('orderSummaryReceipt').innerHTML = `
+                <p><strong>Order ID:</strong> ${orderId}</p>
+                <p><strong>Name:</strong> ${name} (${phone})</p>
+                <p><strong>Address:</strong> ${address}</p>
+                <p><strong>Items:</strong> ${newOrder.items.map(i => `${i.name} x${i.qty}`).join(', ')}</p>
+                <p class="text-sm font-bold text-emerald-700 pt-1 border-t border-slate-200">Total Payable on Delivery: Rs. ${total.toLocaleString()}</p>
+            `;
+
+            // Clear Cart
+            cart = [];
+            saveCartToStorage();
+            updateCartBadge();
+            renderProducts();
+
+            // Switch UI to Success
+            document.getElementById('cartItemsContainer').innerHTML = '';
+            document.getElementById('checkoutForm').classList.add('hidden');
+            document.getElementById('cartFooter').classList.add('hidden');
+            document.getElementById('orderSuccessBox').classList.remove('hidden');
+        }
+
+        // ==================== ADMIN AUTH & VIEW SWITCHING ====================
+        function handleModeToggle() {
+            if (currentView === 'admin') {
+                switchView('store');
+            } else {
+                if (isAdminAuthenticated) {
+                    switchView('admin');
+                } else {
+                    document.getElementById('adminPinInput').value = '';
+                    document.getElementById('pinError').classList.add('hidden');
+                    document.getElementById('adminLoginModal').classList.remove('hidden');
+                    setTimeout(() => document.getElementById('adminPinInput').focus(), 100);
+                }
+            }
+        }
+
+        function closeAdminLogin() {
+            document.getElementById('adminLoginModal').classList.add('hidden');
+        }
+
+        function verifyAdminPin(e) {
+            e.preventDefault();
+            const pin = document.getElementById('adminPinInput').value.trim();
+            if (pin === '1234') {
+                isAdminAuthenticated = true;
+                closeAdminLogin();
+                switchView('admin');
+                showToast('Welcome to Vanni Product Admin');
+            } else {
+                document.getElementById('pinError').classList.remove('hidden');
+            }
+        }
+
+        function switchView(view) {
+            currentView = view;
+            const storeView = document.getElementById('storeView');
+            const adminView = document.getElementById('adminView');
+            const modeText = document.getElementById('modeText');
+            const modeIcon = document.getElementById('modeIcon');
+            const headerCartBtn = document.getElementById('headerCartBtn');
+
+            if (view === 'admin') {
+                storeView.classList.add('hidden');
+                adminView.classList.remove('hidden');
+                headerCartBtn.classList.add('hidden');
+                modeText.textContent = 'Store View';
+                modeIcon.className = 'ph-bold ph-storefront text-emerald-600 text-base';
+                renderAdminProducts();
+                renderAdminOrders();
+            } else {
+                adminView.classList.add('hidden');
+                storeView.classList.remove('hidden');
+                headerCartBtn.classList.remove('hidden');
+                modeText.textContent = 'Admin';
+                modeIcon.className = 'ph-bold ph-shield-check text-emerald-600 text-base';
+                renderCategories();
+                renderProducts();
+            }
+        }
+
+        function switchAdminTab(tab) {
+            const prodSec = document.getElementById('adminProductsSection');
+            const ordSec = document.getElementById('adminOrdersSection');
+            const prodBtn = document.getElementById('tabProductsBtn');
+            const ordBtn = document.getElementById('tabOrdersBtn');
+
+            if (tab === 'products') {
+                prodSec.classList.remove('hidden');
+                ordSec.classList.add('hidden');
+                prodBtn.className = 'flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold bg-white text-emerald-700 shadow-sm transition';
+                ordBtn.className = 'flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+            } else {
+                ordSec.classList.remove('hidden');
+                prodSec.classList.add('hidden');
+                ordBtn.className = 'flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold bg-white text-emerald-700 shadow-sm transition';
+                prodBtn.className = 'flex-1 sm:flex-none px-4 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+                renderAdminOrders();
+            }
+        }
+
+        // ==================== ADMIN PRODUCT MANAGEMENT ====================
+        function renderAdminProducts() {
+            const list = document.getElementById('adminProductList');
+            document.getElementById('adminProdCount').textContent = products.length;
+
+            if (products.length === 0) {
+                list.innerHTML = `<p class="p-6 text-center text-sm text-slate-500">No products in catalog. Add one above!</p>`;
+                return;
+            }
+
+            list.innerHTML = products.map(prod => `
+                <div class="p-4 flex items-center justify-between gap-3 hover:bg-slate-50 transition">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-12 h-12 rounded-xl bg-emerald-50 border border-slate-200 flex items-center justify-center shrink-0 overflow-hidden">
+                            ${renderVisual(prod.visual, 'text-2xl')}
+                        </div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2">
+                                <h4 class="font-bold text-sm text-slate-900 truncate">${prod.name}</h4>
+                                <span class="text-[10px] px-2 py-0.5 rounded-full font-semibold ${prod.inStock ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}">
+                                    ${prod.inStock ? 'In Stock' : 'Out of Stock'}
+                                </span>
+                            </div>
+                            <p class="text-xs text-slate-500">${prod.category} • <strong class="text-slate-800">Rs. ${Number(prod.price).toLocaleString()}</strong></p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button onclick="editProduct('${prod.id}')" class="p-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 transition" title="Edit Product">
+                            <i class="ph-bold ph-pencil-simple text-base"></i>
+                        </button>
+                        <button onclick="deleteProduct('${prod.id}')" class="p-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 transition" title="Delete Product">
+                            <i class="ph-bold ph-trash text-base"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function saveProduct(e) {
+            e.preventDefault();
+            const editId = document.getElementById('editProductId').value;
+            const name = document.getElementById('prodName').value.trim();
+            const category = document.getElementById('prodCategory').value.trim();
+            const price = parseFloat(document.getElementById('prodPrice').value);
+            const visual = document.getElementById('prodVisual').value.trim() || '📦';
+            const description = document.getElementById('prodDesc').value.trim();
+            const inStock = document.getElementById('prodInStock').checked;
+
+            if (editId) {
+                const index = products.findIndex(p => p.id === editId);
+                if (index !== -1) {
+                    products[index] = { ...products[index], name, category, price, visual, description, inStock };
+                    showToast('Product updated!');
+                }
+            } else {
+                const newProd = {
+                    id: 'prod-' + Date.now(),
+                    name,
+                    category,
+                    price,
+                    visual,
+                    description,
+                    inStock
+                };
+                products.unshift(newProd);
+                showToast('New product added!');
+            }
+
+            saveProductsToStorage();
+            resetProductForm();
+            renderAdminProducts();
+        }
+
+        function editProduct(id) {
+            const prod = products.find(p => p.id === id);
+            if (!prod) return;
+
+            document.getElementById('editProductId').value = prod.id;
+            document.getElementById('prodName').value = prod.name;
+            document.getElementById('prodCategory').value = prod.category;
+            document.getElementById('prodPrice').value = prod.price;
+            document.getElementById('prodVisual').value = prod.visual;
+            document.getElementById('prodDesc').value = prod.description || '';
+            document.getElementById('prodInStock').checked = prod.inStock;
+
+            document.getElementById('formTitle').innerHTML = `<i class="ph-bold ph-pencil-simple text-amber-600 text-lg"></i> Edit Product: ${prod.name}`;
+            document.getElementById('saveProdBtn').innerHTML = `<i class="ph-bold ph-check"></i> Update Product`;
+            document.getElementById('cancelEditBtn').classList.remove('hidden');
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetProductForm() {
+            document.getElementById('productForm').reset();
+            document.getElementById('editProductId').value = '';
+            document.getElementById('prodInStock').checked = true;
+            document.getElementById('formTitle').innerHTML = `<i class="ph-bold ph-plus-circle text-emerald-600 text-lg"></i> Add New Product`;
+            document.getElementById('saveProdBtn').innerHTML = `<i class="ph-bold ph-check"></i> Save Product`;
+            document.getElementById('cancelEditBtn').classList.add('hidden');
+        }
+
+        function deleteProduct(id) {
+            products = products.filter(p => p.id !== id);
+            cart = cart.filter(item => item.id !== id);
+            saveProductsToStorage();
+            saveCartToStorage();
+            updateCartBadge();
+            renderAdminProducts();
+            showToast('Product removed');
+        }
+
+        function resetToDefaultProducts() {
+            products = [...DEFAULT_PRODUCTS];
+            saveProductsToStorage();
+            renderAdminProducts();
+            showToast('Restored default 6 Vanni products');
+        }
+
+        // ==================== ADMIN ORDERS VIEW ====================
+        function renderAdminOrders() {
+            const list = document.getElementById('adminOrderList');
+            document.getElementById('adminOrderCount').textContent = orders.length;
+
+            if (orders.length === 0) {
+                list.innerHTML = `
+                    <div class="bg-white p-10 rounded-2xl border border-slate-200 text-center">
+                        <i class="ph ph-receipt text-4xl text-slate-300 mb-2"></i>
+                        <h4 class="font-bold text-slate-700">No orders yet</h4>
+                        <p class="text-xs text-slate-500 mt-1">Customer orders placed from the store will appear here.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            list.innerHTML = orders.map(ord => `
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2.5">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                        <div>
+                            <span class="font-extrabold text-sm text-emerald-700">${ord.id}</span>
+                            <span class="text-[11px] text-slate-400 ml-2">${ord.date}</span>
+                        </div>
+                        <span class="px-2.5 py-0.5 bg-amber-100 text-amber-800 text-[11px] font-bold rounded-full">Cash on Delivery</span>
+                    </div>
+                    <div class="text-xs text-slate-700 space-y-1">
+                        <p><strong>Customer:</strong> ${ord.customerName} (<a href="tel:${ord.customerPhone}" class="text-emerald-600 underline">${ord.customerPhone}</a>)</p>
+                        <p><strong>Address:</strong> ${ord.customerAddress}</p>
+                    </div>
+                    <div class="bg-slate-50 p-2.5 rounded-xl text-xs space-y-1">
+                        ${ord.items.map(i => `
+                            <div class="flex justify-between">
+                                <span>${i.name} × ${i.qty}</span>
+                                <span class="font-semibold">Rs. ${(i.price * i.qty).toLocaleString()}</span>
+                            </div>
+                        `).join('')}
+                        <div class="flex justify-between pt-1.5 border-t border-slate-200 font-extrabold text-slate-900">
+                            <span>Total</span>
+                            <span class="text-emerald-700">Rs. ${ord.total.toLocaleString()}</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ==================== UTILITIES ====================
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').textContent = msg;
+            toast.classList.remove('opacity-0');
+            setTimeout(() => {
+                toast.classList.add('opacity-0');
+            }, 2500);
+        }
+
+        function dismissInstallBanner() {
+            document.getElementById('installBanner').classList.add('hidden');
+            localStorage.setItem('vanni_banner_dismissed', 'true');
+        }
+
+        function setupPWAInstallBanner() {
+            if (localStorage.getItem('vanni_banner_dismissed') === 'true') {
+                document.getElementById('installBanner').classList.add('hidden');
+            }
+        }
+    </script>
+</body>
+</html>
+```
